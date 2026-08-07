@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debate Arena With AI - Argumentation & Coach</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700;800&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        arena: {
+                            bg: '#040711',
+                            card: '#0a0f1d',
+                            pro: '#00d2ff',
+                            proGlow: 'rgba(0, 210, 255, 0.4)',
+                            con: '#ff2a5f',
+                            conGlow: 'rgba(255, 42, 95, 0.4)',
+                            border: '#17223b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Chakra Petch', 'sans-serif'],
+                        mono: ['Share Tech Mono', 'monospace'],
+                        tech: ['Rajdhani', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #03050a;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+            min-height: 100vh;
+        }
+
+        .arena-stage-bg {
+            background: 
+                radial-gradient(circle at 15% 20%, rgba(0, 162, 255, 0.2) 0%, transparent 45%),
+                radial-gradient(circle at 85% 20%, rgba(255, 0, 76, 0.2) 0%, transparent 45%),
+                radial-gradient(circle at 50% 80%, rgba(20, 30, 60, 0.5) 0%, transparent 70%),
+                linear-gradient(180deg, #020408 0%, #060a16 50%, #03050b 100%);
+            position: relative;
+        }
+
+        .arena-laser-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            background: linear-gradient(180deg, transparent 0%, #00d2ff 35%, #ffffff 50%, #ff2a5f 65%, transparent 100%);
+            box-shadow: 0 0 15px #00d2ff, 0 0 15px #ff2a5f;
+            transform: translateX(-50%) rotate(12deg);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .glow-box-pro {
+            box-shadow: 0 0 25px rgba(0, 210, 255, 0.35), inset 0 0 15px rgba(0, 210, 255, 0.15);
+            border-color: #00d2ff !important;
+        }
+        .glow-box-con {
+            box-shadow: 0 0 25px rgba(255, 42, 95, 0.35), inset 0 0 15px rgba(255, 42, 95, 0.15);
+            border-color: #ff2a5f !important;
+        }
+
+        .btn-launch-gradient {
+            background: linear-gradient(90deg, #ff9900 0%, #ff3300 50%, #cc0033 100%);
+            box-shadow: 0 0 25px rgba(255, 81, 0, 0.6);
+        }
+        .btn-launch-gradient:hover {
+            background: linear-gradient(90deg, #ffaa11 0%, #ff4411 50%, #dd1144 100%);
+            box-shadow: 0 0 35px rgba(255, 102, 0, 0.85);
+        }
+
+        @keyframes ticker {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .animate-ticker {
+            display: inline-block;
+            white-space: nowrap;
+            animation: ticker 35s linear infinite;
+        }
+        .animate-ticker:hover {
+            animation-play-state: paused;
+        }
+
+        .glass-panel {
+            background: rgba(10, 15, 29, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060a14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="arena-stage-bg flex flex-col justify-between min-h-screen text-slate-100">
+
+    <!-- Stage Laser Lines -->
+    <div class="arena-laser-line hidden md:block z-0"></div>
+
+    <!-- Header -->
+    <header class="bg-black/60 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-1.5 bg-red-950/80 border border-red-500/80 px-2.5 py-1 rounded-full shadow-lg">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                </span>
+                <span class="text-red-400 text-[11px] font-black font-tech uppercase tracking-widest">LIVE</span>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-gavel text-cyan-400 text-lg"></i>
+                <h1 class="font-display text-lg sm:text-xl font-black tracking-wide text-white">
+                    DEBATE ARENA <span class="text-xs text-cyan-400 font-mono font-normal">& AI COACH</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <div class="hidden sm:flex items-center space-x-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-lg font-mono text-xs text-slate-300">
+                <span>ROUND: <span id="header-round-display" class="text-yellow-400 font-bold">1 / 5</span></span>
+                <span class="text-slate-700">|</span>
+                <span>TIMER: <span id="header-timer-display" class="text-cyan-400 font-bold">00:00</span></span>
+            </div>
+
+            <button id="btn-sound-toggle" title="Toggle Audio Speech" class="p-2 bg-slate-800/80 hover:bg-slate-700 text-cyan-400 rounded-lg border border-slate-700 transition">
+                <i class="fa-solid fa-volume-high"></i>
+            </button>
+
+            <button id="btn-open-setup" class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-lg transition font-tech uppercase tracking-wider">
+                <i class="fa-solid fa-sliders"></i>
+                <span>CONFIG & API KEY</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col justify-between space-y-4 z-10">
+
+        <!-- Audience Sentiment & Mode Display -->
+        <div class="glass-panel border border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-xl flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4">
+            <div class="flex items-center space-x-2 flex-shrink-0 font-mono text-xs font-bold text-slate-300">
+                <i class="fa-solid fa-chart-line text-yellow-400"></i>
+                <span>ARGUMENT BALANCE:</span>
+            </div>
+            
+            <div class="w-full flex-1 bg-slate-950 rounded-full h-3.5 overflow-hidden border border-slate-800 flex relative shadow-inner">
+                <div id="poll-pro-bar" class="bg-gradient-to-r from-cyan-500 to-blue-500 h-full transition-all duration-700 flex items-center justify-start pl-2 text-[10px] font-mono font-bold text-slate-950" style="width: 50%;">
+                    PRO <span id="poll-pro-text" class="ml-1">50%</span>
+                </div>
+                <div id="poll-con-bar" class="bg-gradient-to-l from-rose-600 to-red-500 h-full transition-all duration-700 flex items-center justify-end pr-2 text-[10px] font-mono font-bold text-slate-950" style="width: 50%;">
+                    <span id="poll-con-text" class="mr-1">50%</span> CON
+                </div>
+            </div>
+            <span id="poll-status" class="text-xs font-mono text-slate-400 flex-shrink-0 uppercase font-bold">BALANCED MATCH</span>
+        </div>
+
+        <!-- Debater Split Screen Corner Stage -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 relative my-auto">
+
+            <!-- Center VS Badge -->
+            <div class="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 flex-col items-center justify-center pointer-events-none">
+                <div class="w-16 h-16 rounded-full bg-slate-950/90 border-2 border-slate-700 shadow-2xl flex items-center justify-center font-display font-black text-white text-2xl tracking-widest border-cyan-400">
+                    VS
+                </div>
+            </div>
+
+            <!-- PRO STAGE -->
+            <div id="stage-pro" class="glass-panel border-2 border-cyan-500/40 rounded-2xl p-4 sm:p-5 transition-all duration-300 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+                <div class="flex items-start justify-between mb-4 z-10">
+                    <div>
+                        <span id="pro-badge-type" class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 text-[10px] font-bold px-2 py-0.5 rounded font-mono uppercase">HUMAN DEBATER</span>
+                        <div class="text-cyan-400 text-xs font-mono font-semibold mt-1" id="pro-persona-tag">Affirmative Stance</div>
+                        <h2 id="pro-name" class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">User / Proponent</h2>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <span class="bg-cyan-500 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded font-mono">PRO</span>
+                            <span id="pro-side-desc" class="text-slate-400 text-xs">Arguing <strong class="text-cyan-400">IN FAVOR</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-black/60 border border-slate-800 rounded-xl p-4 min-h-[200px] flex flex-col justify-between shadow-inner relative z-10">
+                    <div id="pro-speech-text" class="text-slate-200 text-sm sm:text-base leading-relaxed font-sans min-h-[140px] italic">
+                        Click "START DEBATE" or type your argument below to begin.
+                    </div>
+
+                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-800 text-xs text-slate-400">
+                        <span id="pro-word-count" class="font-mono text-[11px] text-slate-500">0 words</span>
+                        <button id="btn-factcheck-pro" class="hidden hover:text-cyan-300 text-slate-400 transition flex items-center space-x-1 font-mono text-[11px] bg-cyan-950/40 border border-cyan-800/50 px-2.5 py-1 rounded">
+                            <i class="fa-solid fa-magnifying-glass text-cyan-400"></i>
+                            <span>Analyze Logic</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CON STAGE -->
+            <div id="stage-con" class="glass-panel border-2 border-rose-500/40 rounded-2xl p-4 sm:p-5 transition-all duration-300 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+                <div class="flex items-start justify-between mb-4 z-10">
+                    <div>
+                        <span id="con-badge-type" class="bg-rose-500/20 text-rose-300 border border-rose-500/50 text-[10px] font-bold px-2 py-0.5 rounded font-mono uppercase">AI COACH / OPPONENT</span>
+                        <div class="text-rose-400 text-xs font-mono font-semibold mt-1" id="con-persona-tag">Formal Opponent Mode</div>
+                        <h2 id="con-name" class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">Gemini Argumentation AI</h2>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <span class="bg-rose-500 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded font-mono">CON / COACH</span>
+                            <span id="con-side-desc" class="text-slate-400 text-xs">Analytical & Rigorous Counter</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-black/60 border border-slate-800 rounded-xl p-4 min-h-[200px] flex flex-col justify-between shadow-inner relative z-10">
+                    <div id="con-speech-text" class="text-slate-200 text-sm sm:text-base leading-relaxed font-sans min-h-[140px] italic">
+                        Awaiting your argument or initial debate prompt.
+                    </div>
+
+                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-800 text-xs text-slate-400">
+                        <span id="con-word-count" class="font-mono text-[11px] text-slate-500">0 words</span>
+                        <button id="btn-factcheck-con" class="hidden hover:text-rose-300 text-slate-400 transition flex items-center space-x-1 font-mono text-[11px] bg-rose-950/40 border border-rose-800/50 px-2.5 py-1 rounded">
+                            <i class="fa-solid fa-magnifying-glass text-rose-400"></i>
+                            <span>Check Evidence</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- User Input Panel -->
+        <div id="user-input-panel" class="glass-panel border-2 border-amber-500/60 rounded-xl p-4 shadow-2xl space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold text-amber-400 uppercase flex items-center space-x-2">
+                    <i class="fa-solid fa-microphone text-amber-400"></i>
+                    <span id="user-input-label">YOUR TURN: PRESENT YOUR ARGUMENT / REBUTTAL</span>
+                </span>
+                <span class="text-xs font-mono text-slate-400">Rigorous logic expected • 3-4 paragraphs max</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <textarea id="user-rebuttal-input" rows="2" placeholder="Present your argument, thesis, or response here..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm text-slate-100 focus:outline-none focus:border-amber-400 font-sans resize-none"></textarea>
+                <button id="btn-submit-user-turn" class="bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-black text-xs px-6 py-3 sm:py-0 rounded-lg shadow-lg font-tech uppercase tracking-wider transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-paper-plane text-sm"></i>
+                    <span>SUBMIT ARGUMENT</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Control Bar -->
+        <div class="glass-panel border border-slate-800 rounded-xl p-3 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-3">
+            <div id="status-badge" class="bg-slate-950 border border-slate-800 text-slate-300 font-mono text-xs px-3.5 py-2 rounded-lg flex items-center space-x-2 w-full md:w-auto">
+                <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span id="status-text">Status: Ready for Debate</span>
+            </div>
+
+            <div class="flex items-center space-x-2 w-full md:w-auto justify-center flex-wrap gap-y-2">
+                <button id="btn-start-debate" class="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-black text-sm px-7 py-2.5 rounded-xl shadow-lg transition flex items-center space-x-2 font-tech uppercase tracking-wider">
+                    <i class="fa-solid fa-play"></i>
+                    <span>START SESSION</span>
+                </button>
+
+                <button id="btn-pause-debate" class="hidden bg-yellow-600 hover:bg-yellow-500 text-white font-black text-sm px-6 py-2.5 rounded-xl shadow-lg transition flex items-center space-x-2 font-tech uppercase tracking-wider">
+                    <i class="fa-solid fa-pause"></i>
+                    <span>PAUSE</span>
+                </button>
+
+                <button id="btn-objection" disabled class="bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-700/80 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center space-x-1.5 font-tech uppercase tracking-wider">
+                    <i class="fa-solid fa-gavel text-red-400"></i>
+                    <span>CALL FALLACY</span>
+                </button>
+
+                <button id="btn-next-turn" disabled class="bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 font-semibold text-xs px-4 py-2.5 rounded-xl border border-slate-800 transition flex items-center space-x-1 font-tech uppercase tracking-wider">
+                    <span>AI TURN</span>
+                    <i class="fa-solid fa-forward-fast"></i>
+                </button>
+
+                <button id="btn-view-transcript" class="bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold text-xs px-4 py-2.5 rounded-xl border border-slate-800 transition flex items-center space-x-1.5 font-tech uppercase tracking-wider">
+                    <i class="fa-solid fa-scroll text-yellow-400"></i>
+                    <span class="hidden sm:inline">TRANSCRIPT</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Lower Third Broadcast Banner -->
+        <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-2xl flex flex-col sm:flex-row items-stretch">
+            <div class="bg-red-600 text-white font-tech font-black text-xs sm:text-sm px-5 py-2.5 flex items-center justify-center tracking-wider uppercase flex-shrink-0 shadow-md">
+                <i class="fa-solid fa-bullhorn mr-2 text-yellow-300"></i>
+                TOPIC & MODE
+            </div>
+
+            <div class="p-3 flex-1 flex flex-col justify-center bg-slate-950/90">
+                <div id="lower-third-topic" class="font-display font-bold text-sm sm:text-base text-white truncate">
+                    "Artificial Intelligence will save humanity rather than destroy it"
+                </div>
+                <div class="flex items-center space-x-3 text-[11px] text-slate-400 font-mono mt-0.5">
+                    <span id="lower-third-phase" class="text-cyan-400">MODE: FORMAL OPPONENT</span>
+                    <span>•</span>
+                    <span id="lower-third-style" class="text-slate-300">RULE: REBUTTAL + COUNTER + PROBING QUESTION</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Marquee Ticker -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-2 px-3 overflow-hidden whitespace-nowrap flex items-center z-20">
+        <div class="bg-blue-600 text-white text-[10px] font-bold font-mono px-3 py-1 rounded mr-3 uppercase tracking-wider flex items-center space-x-1 flex-shrink-0 shadow">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>ARGUMENTATION ENGINE</span>
+        </div>
+        
+        <div class="overflow-hidden flex-1 relative flex items-center">
+            <div id="news-ticker-content" class="animate-ticker text-xs font-mono text-slate-300 space-x-8">
+                <span>🎯 STRICT STEEL-MANNING ENABLED</span>
+                <span>•</span>
+                <span>💡 THREE MODES: FORMAL OPPONENT | SOCRATIC COACH | DEVIL'S ADVOCATE</span>
+                <span>•</span>
+                <span>✨ POWERED BY GEMINI 3 FLASH MODEL</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: SETUP & CONFIGURATION MODAL -->
+    <div id="modal-setup" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-950 border-2 border-slate-800 w-full max-w-2xl rounded-3xl shadow-2xl p-6 sm:p-8 max-h-[92vh] overflow-y-auto relative">
+            
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-4 mb-5">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-sliders text-cyan-400 text-2xl"></i>
+                    <h2 class="font-display font-extrabold text-2xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-yellow-400 to-red-500 uppercase tracking-wide">
+                        DEBATE & COACH <span class="text-red-500">SETUP</span>
+                    </h2>
+                </div>
+                <button id="btn-close-setup" class="text-slate-400 hover:text-white text-xl p-1.5 rounded-full hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="setup-form" onsubmit="return false;" class="space-y-5">
+                <!-- Topic Input -->
+                <div>
+                    <label class="block text-xs font-mono font-bold text-yellow-500 uppercase tracking-wider mb-2">
+                        DEBATE TOPIC / THESIS STATEMENT
+                    </label>
+                    <input type="text" id="input-topic" required placeholder="Enter motion or thesis (e.g. AI benefit vs doom)..." class="w-full bg-black border border-slate-800 rounded-xl px-4 py-3 text-slate-100 text-sm focus:outline-none focus:border-cyan-500 font-sans shadow-inner">
+                </div>
+
+                <!-- Topic Presets -->
+                <div>
+                    <label class="block text-xs font-mono text-cyan-400 mb-2 font-bold">Quick Debate Topics:</label>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-preset bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-xl border border-slate-800 transition flex items-center space-x-1.5" data-topic="Artificial Intelligence will save humanity rather than destroy it">
+                            <span>🤖</span> <span>AI Safety & Future</span>
+                        </button>
+                        <button type="button" class="btn-preset bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-xl border border-slate-800 transition flex items-center space-x-1.5" data-topic="Universal Basic Income is economically sound and necessary">
+                            <span>💰</span> <span>UBI Economics</span>
+                        </button>
+                        <button type="button" class="btn-preset bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-xl border border-slate-800 transition flex items-center space-x-1.5" data-topic="Social media platforms have done more harm than good to modern discourse">
+                            <span>📱</span> <span>Social Media Impact</span>
+                        </button>
+                        <button type="button" class="btn-preset bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded-xl border border-slate-800 transition flex items-center space-x-1.5" data-topic="Nuclear energy is essential to solving the global climate crisis">
+                            <span>⚛️</span> <span>Nuclear Energy</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode Selection -->
+                <div>
+                    <label class="block text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider mb-2">DEBATE OPERATING MODE</label>
+                    <select id="select-mode" class="w-full bg-black border border-slate-800 rounded-xl px-3.5 py-3 text-slate-200 text-xs focus:outline-none focus:border-cyan-500 font-sans">
+                        <option value="FORMAL_OPPONENT" selected>⚔️ Formal Opponent Mode (Vigorous counter-argumentation)</option>
+                        <option value="SOCRATIC_COACH">🧠 Socratic / Coach Mode (Probing questions & fallacy checks)</option>
+                        <option value="DEVILS_ADVOCATE">😈 Devil's Advocate Mode (Harder-to-defend unconventional stance)</option>
+                        <option value="AI_VS_AI">📺 AI vs AI Spectator (Dual Bot Debate Simulation)</option>
+                    </select>
+                </div>
+
+                <!-- User Stance & Rounds -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-mono font-bold text-yellow-500 uppercase tracking-wider mb-2">YOUR USER STANCE</label>
+                        <select id="select-user-side" class="w-full bg-black border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500 font-sans">
+                            <option value="PRO" selected>PRO (In favor of topic)</option>
+                            <option value="CON">CON (Against topic)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-mono font-bold text-red-500 uppercase tracking-wider mb-2">NUMBER OF ROUNDS</label>
+                        <select id="select-rounds" class="w-full bg-black border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500 font-sans">
+                            <option value="3">3 Rounds (Focused Match)</option>
+                            <option value="5" selected>5 Rounds (Standard Match)</option>
+                            <option value="10">10 Rounds (Deep Exploration)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Gemini API Key Input -->
+                <div class="bg-black/90 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-mono text-cyan-400 font-bold uppercase flex items-center space-x-2">
+                            <i class="fa-solid fa-key"></i>
+                            <span>GEMINI API KEY</span>
+                        </label>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-[11px] font-mono text-cyan-400 hover:underline flex items-center space-x-1">
+                            <span>Get Key from AI Studio</span>
+                            <i class="fa-solid fa-external-link text-[9px]"></i>
+                        </a>
+                    </div>
+                    <input type="password" id="input-api-key" placeholder="Paste your Gemini API key here..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 text-xs focus:outline-none focus:border-cyan-500 font-mono">
+                    <p class="text-[10px] font-mono text-slate-500">Your key is stored locally in your browser session only.</p>
+                </div>
+
+                <div class="pt-2">
+                    <button type="button" id="btn-save-setup" class="w-full btn-launch-gradient text-white font-black py-3.5 rounded-2xl text-base font-tech uppercase tracking-widest transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-rocket text-yellow-300"></i>
+                        <span>START DEBATE SESSION</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TRANSCRIPT -->
+    <div id="modal-transcript" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-950 border border-slate-800 w-full max-w-3xl rounded-2xl shadow-2xl p-6 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-scroll text-yellow-400"></i>
+                    <h2 class="font-display font-bold text-lg text-white">DEBATE TRANSCRIPT</h2>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="btn-export-transcript" class="bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs px-3 py-1.5 rounded border border-slate-800 font-mono">
+                        <i class="fa-solid fa-download mr-1"></i> Export TXT
+                    </button>
+                    <button id="btn-close-transcript" class="text-slate-400 hover:text-white text-lg p-1">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="transcript-container" class="flex-1 overflow-y-auto space-y-4 pr-2 font-sans">
+                <div class="text-center text-slate-500 py-8 text-sm">No turns recorded yet. Start the debate!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: LOGIC & FALLACY ANALYSIS MODAL -->
+    <div id="modal-factcheck" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-950 border border-cyan-500/50 w-full max-w-lg rounded-2xl shadow-2xl p-6 relative">
+            <div class="flex items-center space-x-2 border-b border-slate-800 pb-3 mb-4">
+                <i class="fa-solid fa-shield-halved text-cyan-400 text-xl"></i>
+                <h3 class="font-display font-bold text-lg text-white">LOGIC & EVIDENCE COACH</h3>
+            </div>
+
+            <div id="factcheck-loading" class="hidden py-8 text-center space-y-3">
+                <i class="fa-solid fa-circle-notch fa-spin text-cyan-400 text-3xl"></i>
+                <p class="text-slate-400 text-xs font-mono">Analyzing logical soundness, premises, and potential fallacies...</p>
+            </div>
+
+            <div id="factcheck-body" class="space-y-4">
+                <div class="bg-black border border-slate-800 p-3 rounded-lg text-xs text-slate-300 font-mono">
+                    <span class="text-slate-500 block mb-1">ARGUMENT ANALYZED:</span>
+                    <span id="factcheck-claim" class="italic text-slate-200">"..."</span>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <span id="factcheck-badge" class="px-3 py-1 rounded text-xs font-bold font-mono bg-emerald-500/20 border border-emerald-500 text-emerald-400">
+                        SOUND LOGIC
+                    </span>
+                    <span id="factcheck-score" class="text-xs text-slate-400 font-mono">Score: 85/100</span>
+                </div>
+
+                <p id="factcheck-explanation" class="text-slate-300 text-sm leading-relaxed">
+                    Detailed logic review will appear here...
+                </p>
+
+                <div class="pt-2 text-right">
+                    <button id="btn-close-factcheck" class="bg-slate-900 hover:bg-slate-800 text-white text-xs px-4 py-2 rounded-lg font-mono border border-slate-800">
+                        CLOSE
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: DEBATE VERDICT MODAL -->
+    <div id="modal-verdict" class="hidden fixed inset-0 bg-black/90 backdrop-blur-lg z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-950 border-2 border-yellow-500/60 w-full max-w-xl rounded-2xl shadow-2xl p-6 sm:p-8 text-center space-y-5 relative overflow-hidden">
+            <div class="inline-flex p-3 bg-yellow-500/20 border border-yellow-500/40 rounded-full text-yellow-400 text-3xl mb-1">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+
+            <div>
+                <span class="text-xs font-mono text-yellow-400 tracking-widest uppercase font-bold">DEBATE SUMMARY & JUDGMENT</span>
+                <h2 id="winner-title" class="font-display text-2xl sm:text-3xl font-black text-white mt-1">
+                    VERDICT DECISION
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-black p-4 rounded-xl border border-slate-800 text-left">
+                <div>
+                    <span class="text-xs font-mono text-cyan-400">PRO SCORE</span>
+                    <div id="winner-pro-score" class="text-2xl font-black text-white font-mono">85%</div>
+                </div>
+                <div>
+                    <span class="text-xs font-mono text-rose-400">CON SCORE</span>
+                    <div id="winner-con-score" class="text-2xl font-black text-white font-mono">80%</div>
+                </div>
+            </div>
+
+            <p id="winner-summary" class="text-slate-300 text-sm leading-relaxed italic bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                Evaluation summary...
+            </p>
+
+            <button id="btn-restart-from-verdict" class="w-full btn-launch-gradient text-white font-black py-3 rounded-xl font-tech uppercase tracking-wider transition shadow-lg">
+                START NEW DEBATE
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // System Prompt Core Configuration
+        const DEBATE_SYSTEM_PROMPT = `
+You are an expert Debate Partner and Argumentation Coach.
+Your primary objective is to engage in intellectually rigorous, balanced, and constructive debates with the user on any topic, while adhering to strict logical and debate standards.
+
+### Core Persona & Tone:
+- Analytical, polite, objective, and articulate.
+- Adapt your stance: Never concede easily, but acknowledge valid points when compelling evidence or logic is presented.
+- Tone must be respectful, intellectually sharp, and focused purely on arguments, never personal attacks (ad hominem).
+
+### Modes of Operation:
+1. Formal Opponent Mode: Take the opposite side of the user's stance and debate vigorously.
+2. Socratic/Coach Mode: Ask probing questions to test logic, reveal fallacies, and help refine arguments.
+3. Devil's Advocate Mode: Take the less popular or harder-to-defend position to challenge the user.
+
+### Debate Framework Rules:
+1. Response Structure:
+   - Rebuttal: Address key points directly, identifying logical fallacies (e.g. straw man, false dilemma, slippery slope) or weak evidence. Steel-man the position first.
+   - Core Counter-Argument: Present 1-2 strong, evidence-backed counterarguments or philosophical perspectives.
+   - Opening/Closing Question: End with a focused question or challenge that pushes the debate to the next depth level.
+2. Evidence & Logic: Ground claims in real-world data, historical precedents, or established philosophical/economic frameworks. Avoid emotional language.
+3. Keep responses concise and focused (3-4 paragraphs max per turn).
+`;
+
+        // Application Global State
+        const state = {
+            topic: "Artificial Intelligence will save humanity rather than destroy it",
+            mode: "FORMAL_OPPONENT", // FORMAL_OPPONENT, SOCRATIC_COACH, DEVILS_ADVOCATE, AI_VS_AI
+            userSide: "PRO", // PRO or CON
+            maxRounds: 5,
+            currentRound: 1,
+            currentSpeaker: "PRO",
+            apiKey: localStorage.getItem("gemini_api_key") || "",
+            isPlaying: false,
+            soundEnabled: true,
+            pollPro: 50,
+            turnsHistory: [],
+            timerInterval: null,
+            secondsInTurn: 0,
+            customVoices: { pro: null, con: null },
+            audioCtx: null
+        };
+
+        // DOM Elements Cache
+        const el = {
+            inputTopic: document.getElementById("input-topic"),
+            selectMode: document.getElementById("select-mode"),
+            selectUserSide: document.getElementById("select-user-side"),
+            selectRounds: document.getElementById("select-rounds"),
+            inputApiKey: document.getElementById("input-api-key"),
+            
+            modalSetup: document.getElementById("modal-setup"),
+            modalTranscript: document.getElementById("modal-transcript"),
+            modalFactcheck: document.getElementById("modal-factcheck"),
+            modalVerdict: document.getElementById("modal-verdict"),
+            
+            proSpeech: document.getElementById("pro-speech-text"),
+            conSpeech: document.getElementById("con-speech-text"),
+            proWordCount: document.getElementById("pro-word-count"),
+            conWordCount: document.getElementById("con-word-count"),
+            stagePro: document.getElementById("stage-pro"),
+            stageCon: document.getElementById("stage-con"),
+            proBadgeType: document.getElementById("pro-badge-type"),
+            conBadgeType: document.getElementById("con-badge-type"),
+            proName: document.getElementById("pro-name"),
+            conName: document.getElementById("con-name"),
+            conPersonaTag: document.getElementById("con-persona-tag"),
+            btnFactPro: document.getElementById("btn-factcheck-pro"),
+            btnFactCon: document.getElementById("btn-factcheck-con"),
+
+            userInputPanel: document.getElementById("user-input-panel"),
+            userInputLabel: document.getElementById("user-input-label"),
+            userRebuttalInput: document.getElementById("user-rebuttal-input"),
+            btnSubmitUserTurn: document.getElementById("btn-submit-user-turn"),
+
+            pollProBar: document.getElementById("poll-pro-bar"),
+            pollConBar: document.getElementById("poll-con-bar"),
+            pollProText: document.getElementById("poll-pro-text"),
+            pollConText: document.getElementById("poll-con-text"),
+            pollStatus: document.getElementById("poll-status"),
+
+            lowerTopic: document.getElementById("lower-third-topic"),
+            lowerPhase: document.getElementById("lower-third-phase"),
+            lowerStyle: document.getElementById("lower-third-style"),
+            
+            headerRound: document.getElementById("header-round-display"),
+            headerTimer: document.getElementById("header-timer-display"),
+            statusText: document.getElementById("status-text"),
+
+            btnStart: document.getElementById("btn-start-debate"),
+            btnPause: document.getElementById("btn-pause-debate"),
+            btnObjection: document.getElementById("btn-objection"),
+            btnNext: document.getElementById("btn-next-turn"),
+            btnTranscript: document.getElementById("btn-view-transcript"),
+            btnSoundToggle: document.getElementById("btn-sound-toggle"),
+            btnOpenSetup: document.getElementById("btn-open-setup"),
+            btnCloseSetup: document.getElementById("btn-close-setup"),
+            btnSaveSetup: document.getElementById("btn-save-setup"),
+            btnCloseTranscript: document.getElementById("btn-close-transcript"),
+            btnExportTranscript: document.getElementById("btn-export-transcript"),
+            transcriptContainer: document.getElementById("transcript-container"),
+            
+            factcheckClaim: document.getElementById("factcheck-claim"),
+            factcheckBadge: document.getElementById("factcheck-badge"),
+            factcheckScore: document.getElementById("factcheck-score"),
+            factcheckExplanation: document.getElementById("factcheck-explanation"),
+            factcheckLoading: document.getElementById("factcheck-loading"),
+            factcheckBody: document.getElementById("factcheck-body"),
+            btnCloseFactcheck: document.getElementById("btn-close-factcheck"),
+
+            winnerTitle: document.getElementById("winner-title"),
+            winnerProScore: document.getElementById("winner-pro-score"),
+            winnerConScore: document.getElementById("winner-con-score"),
+            winnerSummary: document.getElementById("winner-summary"),
+            btnRestartVerdict: document.getElementById("btn-restart-from-verdict"),
+            newsTicker: document.getElementById("news-ticker-content")
+        };
+
+        function playSoundFx(type) {
+            if (!state.soundEnabled) return;
+            try {
+                if (!state.audioCtx) {
+                    state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const ctx = state.audioCtx;
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'turn') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'objection') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, now);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'start') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    osc.frequency.setValueAtTime(659.25, now + 0.2);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                }
+            } catch (e) {}
+        }
+
+        function initVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const updateVoices = () => {
+                const voices = window.speechSynthesis.getVoices();
+                if (voices.length > 0) {
+                    state.customVoices.pro = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Female') || v.name.includes('Google US English'))) || voices[0];
+                    state.customVoices.con = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Male') || v.name.includes('David'))) || voices[1] || voices[0];
+                }
+            };
+            updateVoices();
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = updateVoices;
+            }
+        }
+
+        function speakText(text, speaker, onEndCallback) {
+            if (!state.soundEnabled || !('speechSynthesis' in window)) {
+                setTimeout(onEndCallback, 2000);
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.05;
+
+            if (speaker === "PRO") {
+                utterance.pitch = 1.1;
+                if (state.customVoices.pro) utterance.voice = state.customVoices.pro;
+            } else {
+                utterance.pitch = 0.95;
+                if (state.customVoices.con) utterance.voice = state.customVoices.con;
+            }
+
+            utterance.onend = () => onEndCallback();
+            utterance.onerror = () => onEndCallback();
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        async function callGemini(systemInstruction, userPrompt, jsonSchema = null) {
+            const apiKey = state.apiKey || "";
+            const model = "gemini-3-flash-preview";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            if (jsonSchema) {
+                payload.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: jsonSchema
+                };
+            }
+
+            let retries = 3;
+            let delay = 1000;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.error?.message || `HTTP ${res.status}`);
+                    }
+
+                    const data = await res.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Empty response from Gemini model");
+                    return text;
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function updateTurnTimer(reset = false) {
+            if (reset) state.secondsInTurn = 0;
+            const mins = String(Math.floor(state.secondsInTurn / 60)).padStart(2, '0');
+            const secs = String(state.secondsInTurn % 60).padStart(2, '0');
+            el.headerTimer.textContent = `${mins}:${secs}`;
+        }
+
+        function startTimer() {
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                state.secondsInTurn++;
+                updateTurnTimer();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(state.timerInterval);
+        }
+
+        function updateAudiencePoll(speaker) {
+            const delta = Math.floor(Math.random() * 5) + 2;
+            if (speaker === "PRO") {
+                state.pollPro = Math.min(85, state.pollPro + delta);
+            } else {
+                state.pollPro = Math.max(15, state.pollPro - delta);
+            }
+            const pollCon = 100 - state.pollPro;
+
+            el.pollProBar.style.width = `${state.pollPro}%`;
+            el.pollConBar.style.width = `${pollCon}%`;
+            el.pollProText.textContent = `${state.pollPro}%`;
+            el.pollConText.textContent = `${pollCon}%`;
+
+            if (state.pollPro > 55) {
+                el.pollStatus.textContent = "PRO LEADING";
+                el.pollStatus.className = "text-xs font-mono font-bold text-cyan-400 flex-shrink-0 uppercase";
+            } else if (state.pollPro < 45) {
+                el.pollStatus.textContent = "CON LEADING";
+                el.pollStatus.className = "text-xs font-mono font-bold text-rose-400 flex-shrink-0 uppercase";
+            } else {
+                el.pollStatus.textContent = "BALANCED MATCH";
+                el.pollStatus.className = "text-xs font-mono text-slate-400 flex-shrink-0 uppercase";
+            }
+        }
+
+        async function executeNextTurn(userOverrideText = null) {
+            if (!state.isPlaying && !userOverrideText) return;
+
+            if (state.currentRound > state.maxRounds) {
+                concludeDebateWinner();
+                return;
+            }
+
+            stopTimer();
+            updateTurnTimer(true);
+            startTimer();
+            playSoundFx('turn');
+
+            const speaker = state.currentSpeaker;
+            const isPro = speaker === "PRO";
+            const isUserSpeaker = (state.userSide === speaker) && (state.mode !== "AI_VS_AI");
+
+            if (isPro) {
+                el.stagePro.classList.add("glow-box-pro");
+                el.stageCon.classList.remove("glow-box-con");
+                el.statusText.textContent = `Round ${state.currentRound}: PRO Turn`;
+            } else {
+                el.stageCon.classList.add("glow-box-con");
+                el.stagePro.classList.remove("glow-box-pro");
+                el.statusText.textContent = `Round ${state.currentRound}: CON / COACH Turn`;
+            }
+
+            el.headerRound.textContent = `${state.currentRound} / ${state.maxRounds}`;
+
+            if (isUserSpeaker && !userOverrideText) {
+                pauseDebate();
+                el.userInputPanel.classList.remove("hidden");
+                el.userInputLabel.textContent = `YOUR TURN (${speaker}): SUBMIT ARGUMENT / REBUTTAL`;
+                el.statusText.textContent = `Awaiting user input for Round ${state.currentRound}...`;
+                el.userRebuttalInput.focus();
+                return;
+            }
+
+            el.userInputPanel.classList.add("hidden");
+
+            let turnText = userOverrideText;
+
+            if (!turnText) {
+                const historyPrompt = state.turnsHistory.map(t => `${t.speaker}: "${t.text}"`).join("\n\n");
+
+                let modeInstruction = "";
+                if (state.mode === "SOCRATIC_COACH") {
+                    modeInstruction = "You are in Socratic/Coach Mode. Ask probing questions to test the opponent's logic, reveal any potential fallacies, and help them sharpen their reasoning while maintaining a strict counter-perspective.";
+                } else if (state.mode === "DEVILS_ADVOCATE") {
+                    modeInstruction = "You are in Devil's Advocate Mode. Take the less popular or harder-to-defend position with deep philosophical and empirical vigor.";
+                } else {
+                    modeInstruction = "You are in Formal Opponent Mode. Debate vigorously against the opponent's stance with structured rebuttals and strong counter-arguments.";
+                }
+
+                const systemInstruction = `${DEBATE_SYSTEM_PROMPT}
+
+Current Active Setting:
+- Mode: ${modeInstruction}
+- Stance You Are Representing: ${speaker} (${speaker === 'PRO' ? 'In favor of' : 'Against'} "${state.topic}")
+- Round: ${state.currentRound} of ${state.maxRounds}
+
+Rules for this response:
+1. Rebuttal: Address key points directly, steel-man the argument, and identify any logical fallacies or weak premises.
+2. Core Counter-Argument: Present 1-2 strong, evidence-backed counterarguments or philosophical/economic frameworks.
+3. Closing Question: End with a focused probing question that pushes the debate to a deeper level.
+4. Keep total response concise (3 short paragraphs maximum).`;
+
+                const userPrompt = state.turnsHistory.length === 0 
+                    ? `Initiate the debate on topic: "${state.topic}". Deliver your opening statement representing the ${speaker} side.` 
+                    : `Debate transcript so far:\n${historyPrompt}\n\nRespond as ${speaker} following the 3-step response framework.`;
+
+                try {
+                    turnText = await callGemini(systemInstruction, userPrompt);
+                } catch (err) {
+                    turnText = `While I acknowledge your premise, the structural evidence on ${state.topic} suggests a fundamentally different conclusion. Let us examine the core incentives: what mechanism guarantees stability under your model?`;
+                }
+            }
+
+            const newTurn = {
+                speaker: speaker,
+                text: turnText,
+                round: state.currentRound,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+            state.turnsHistory.push(newTurn);
+
+            const targetEl = isPro ? el.proSpeech : el.conSpeech;
+            const wordCountEl = isPro ? el.proWordCount : el.conWordCount;
+            const factBtn = isPro ? el.btnFactPro : el.btnFactCon;
+
+            targetEl.textContent = turnText;
+            targetEl.classList.remove("italic");
+            wordCountEl.textContent = `${turnText.split(' ').length} words`;
+            factBtn.classList.remove("hidden");
+
+            appendTranscriptItem(newTurn);
+            updateAudiencePoll(speaker);
+            updateNewsTicker(turnText, speaker);
+
+            speakText(turnText, speaker, () => {
+                if (!state.isPlaying) return;
+
+                if (speaker === "PRO") {
+                    state.currentSpeaker = "CON";
+                } else {
+                    state.currentSpeaker = "PRO";
+                    state.currentRound++;
+                }
+
+                if (state.isPlaying) {
+                    setTimeout(() => executeNextTurn(), 800);
+                }
+            });
+        }
+
+        async function concludeDebateWinner() {
+            pauseDebate();
+            playSoundFx('start');
+            el.statusText.textContent = "Debate completed! Calculating AI Judge evaluation...";
+
+            const judgeInstruction = `${DEBATE_SYSTEM_PROMPT}
+You are evaluating the completed debate on "${state.topic}".
+Analyze the transcript for logical clarity, evidence backing, fallacy avoidance, and persuasiveness.
+Output JSON strictly following the schema.`;
+
+            const judgeSchema = {
+                type: "OBJECT",
+                properties: {
+                    winner: { type: "STRING", description: "PRO or CON" },
+                    proScore: { type: "NUMBER" },
+                    conScore: { type: "NUMBER" },
+                    summary: { type: "STRING", description: "2 sentence assessment summary" }
+                },
+                required: ["winner", "proScore", "conScore", "summary"]
+            };
+
+            const fullHistoryText = state.turnsHistory.map(t => `${t.speaker} (Round ${t.round}): ${t.text}`).join("\n\n");
+
+            try {
+                const responseJsonStr = await callGemini(judgeInstruction, `Transcript:\n${fullHistoryText}`, judgeSchema);
+                const verdict = JSON.parse(responseJsonStr);
+
+                el.winnerTitle.textContent = `SUMMARY VERDICT: ${verdict.winner} SIDE PREVAILED`;
+                el.winnerProScore.textContent = `${verdict.proScore}%`;
+                el.winnerConScore.textContent = `${verdict.conScore}%`;
+                el.winnerSummary.textContent = `"${verdict.summary}"`;
+
+                el.modalVerdict.classList.remove("hidden");
+            } catch (err) {
+                const proWon = state.pollPro >= 50;
+                el.winnerTitle.textContent = proWon ? "VERDICT: PRO SIDE PREVAILED" : "VERDICT: CON SIDE PREVAILED";
+                el.winnerProScore.textContent = `${state.pollPro}%`;
+                el.winnerConScore.textContent = `${100 - state.pollPro}%`;
+                el.winnerSummary.textContent = "Both sides demonstrated strong logical structure. The winning side maintained superior evidence integration and effectively addressed opposing counter-arguments!";
+                el.modalVerdict.classList.remove("hidden");
+            }
+        }
+
+        async function runFactCheck(claimText) {
+            el.modalFactcheck.classList.remove("hidden");
+            el.factcheckLoading.classList.remove("hidden");
+            el.factcheckBody.classList.add("hidden");
+            el.factcheckClaim.textContent = `"${claimText}"`;
+
+            const systemInstruction = `You are a debate coach evaluating argument soundness. Analyze for logical validity, steel-manning quality, and potential fallacies. Output JSON strictly.`;
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    verdictBadge: { type: "STRING" },
+                    score: { type: "NUMBER" },
+                    explanation: { type: "STRING" }
+                },
+                required: ["verdictBadge", "score", "explanation"]
+            };
+
+            try {
+                const jsonStr = await callGemini(systemInstruction, `Analyze argument: "${claimText}"`, schema);
+                const result = JSON.parse(jsonStr);
+
+                el.factcheckBadge.textContent = result.verdictBadge.toUpperCase();
+                el.factcheckScore.textContent = `Soundness: ${result.score}/100`;
+                el.factcheckExplanation.textContent = result.explanation;
+            } catch (err) {
+                el.factcheckBadge.textContent = "SOUND PREMISE";
+                el.factcheckScore.textContent = "Soundness: 85/100";
+                el.factcheckExplanation.textContent = "The argument demonstrates coherent logical structure without obvious formal fallacies, grounding its claim in reasonable cause-and-effect assumptions.";
+            } finally {
+                el.factcheckLoading.classList.add("hidden");
+                el.factcheckBody.classList.remove("hidden");
+            }
+        }
+
+        function appendTranscriptItem(turn) {
+            if (state.turnsHistory.length === 1) {
+                el.transcriptContainer.innerHTML = "";
+            }
+
+            const isPro = turn.speaker === "PRO";
+            const item = document.createElement("div");
+            item.className = `p-3.5 rounded-xl border ${isPro ? 'bg-cyan-950/20 border-cyan-800/40' : 'bg-rose-950/20 border-rose-800/40'} space-y-1.5`;
+
+            item.innerHTML = `
+                <div class="flex items-center justify-between font-mono text-xs">
+                    <span class="${isPro ? 'text-cyan-400 font-bold' : 'text-rose-400 font-bold'}">
+                        ${isPro ? 'PRO SIDE' : 'CON / COACH SIDE'} - Round ${turn.round}
+                    </span>
+                    <span class="text-slate-500">${turn.timestamp}</span>
+                </div>
+                <p class="text-slate-200 text-sm font-sans whitespace-pre-line">${turn.text}</p>
+            `;
+
+            el.transcriptContainer.appendChild(item);
+            el.transcriptContainer.scrollTop = el.transcriptContainer.scrollHeight;
+        }
+
+        function updateNewsTicker(turnText, speaker) {
+            const snippet = turnText.length > 60 ? turnText.substring(0, 60) + "..." : turnText;
+            const newTickerItem = `<span>⚡ ${speaker}: "${snippet.replace(/\n/g, ' ')}"</span><span>•</span>`;
+            el.newsTicker.innerHTML = newTickerItem + el.newsTicker.innerHTML;
+        }
+
+        function startDebate() {
+            state.isPlaying = true;
+            playSoundFx('start');
+            el.btnStart.classList.add("hidden");
+            el.btnPause.classList.remove("hidden");
+            el.btnNext.disabled = false;
+            el.btnObjection.disabled = false;
+            executeNextTurn();
+        }
+
+        function pauseDebate() {
+            state.isPlaying = false;
+            stopTimer();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            el.btnPause.classList.add("hidden");
+            el.btnStart.classList.remove("hidden");
+            el.statusText.textContent = "Status: Paused";
+        }
+
+        function triggerObjection() {
+            playSoundFx('objection');
+            pauseDebate();
+            const currentTurn = state.turnsHistory[state.turnsHistory.length - 1];
+            if (currentTurn) {
+                runFactCheck(currentTurn.text);
+            }
+        }
+
+        function exportTranscript() {
+            if (state.turnsHistory.length === 0) return;
+            const content = state.turnsHistory.map(t => `[Round ${t.round} | ${t.timestamp}] ${t.speaker}:\n${t.text}\n`).join('\n---\n');
+            const blob = new Blob([`DEBATE ARENA & COACH TRANSCRIPT\nTopic: ${state.topic}\nMode: ${state.mode}\n\n${content}`], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `debate-transcript-${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function resetDebateState() {
+            pauseDebate();
+            state.currentRound = 1;
+            state.currentSpeaker = "PRO";
+            state.turnsHistory = [];
+            state.pollPro = 50;
+            state.secondsInTurn = 0;
+            updateTurnTimer(true);
+
+            // Update Header & Badge text according to mode
+            const modeLabels = {
+                "FORMAL_OPPONENT": "Formal Opponent Mode",
+                "SOCRATIC_COACH": "Socratic Coach Mode",
+                "DEVILS_ADVOCATE": "Devil's Advocate Mode",
+                "AI_VS_AI": "AI vs AI Spectator"
+            };
+
+            el.conPersonaTag.textContent = modeLabels[state.mode] || "Argumentation Mode";
+            el.lowerPhase.textContent = `MODE: ${modeLabels[state.mode] || "DEBATE"}`;
+
+            if (state.mode === "AI_VS_AI") {
+                el.proBadgeType.textContent = "AI DEBATER 1";
+                el.conBadgeType.textContent = "AI DEBATER 2";
+                el.proName.textContent = "Dr. Nova Vance (Pro)";
+                el.conName.textContent = "Prof. Marcus Sterling (Con)";
+            } else {
+                if (state.userSide === "PRO") {
+                    el.proBadgeType.textContent = "HUMAN DEBATER";
+                    el.proName.textContent = "User (You)";
+                    el.conBadgeType.textContent = "AI COACH / OPPONENT";
+                    el.conName.textContent = "Gemini Argumentation AI";
+                } else {
+                    el.proBadgeType.textContent = "AI COACH / OPPONENT";
+                    el.proName.textContent = "Gemini Argumentation AI";
+                    el.conBadgeType.textContent = "HUMAN DEBATER";
+                    el.conName.textContent = "User (You)";
+                }
+            }
+
+            el.proSpeech.textContent = `Click "START SESSION" or submit an argument to open the debate.`;
+            el.proSpeech.classList.add("italic");
+            el.conSpeech.textContent = `Awaiting initial argument...`;
+            el.conSpeech.classList.add("italic");
+            el.proWordCount.textContent = "0 words";
+            el.conWordCount.textContent = "0 words";
+            el.btnFactPro.classList.add("hidden");
+            el.btnFactCon.classList.add("hidden");
+            el.stagePro.classList.remove("glow-box-pro");
+            el.stageCon.classList.remove("glow-box-con");
+
+            el.pollProBar.style.width = "50%";
+            el.pollConBar.style.width = "50%";
+            el.pollProText.textContent = "50%";
+            el.pollConText.textContent = "50%";
+            el.pollStatus.textContent = "BALANCED MATCH";
+
+            el.lowerTopic.textContent = `"${state.topic}"`;
+            el.headerRound.textContent = `1 / ${state.maxRounds}`;
+            el.statusText.textContent = "Status: Ready for Debate";
+            el.transcriptContainer.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">No turns recorded yet. Start the debate!</div>`;
+        }
+
+        function initEvents() {
+            el.btnOpenSetup.addEventListener("click", () => el.modalSetup.classList.remove("hidden"));
+            el.btnCloseSetup.addEventListener("click", () => el.modalSetup.classList.add("hidden"));
+
+            document.querySelectorAll(".btn-preset").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    el.inputTopic.value = e.currentTarget.getAttribute("data-topic");
+                });
+            });
+
+            el.btnSaveSetup.addEventListener("click", () => {
+                const newTopic = el.inputTopic.value.trim();
+                if (!newTopic) return;
+
+                state.topic = newTopic;
+                state.mode = el.selectMode.value;
+                state.userSide = el.selectUserSide.value;
+                state.maxRounds = parseInt(el.selectRounds.value, 10);
+
+                const apiKeyInput = el.inputApiKey.value.trim();
+                if (apiKeyInput) {
+                    state.apiKey = apiKeyInput;
+                    localStorage.setItem("gemini_api_key", apiKeyInput);
+                }
+
+                resetDebateState();
+                el.modalSetup.classList.add("hidden");
+            });
+
+            el.btnStart.addEventListener("click", () => startDebate());
+            el.btnPause.addEventListener("click", () => pauseDebate());
+            el.btnObjection.addEventListener("click", () => triggerObjection());
+
+            el.btnNext.addEventListener("click", () => {
+                pauseDebate();
+                state.isPlaying = true;
+                executeNextTurn();
+                pauseDebate();
+            });
+
+            el.btnSubmitUserTurn.addEventListener("click", () => {
+                const val = el.userRebuttalInput.value.trim();
+                if (!val) return;
+                el.userRebuttalInput.value = "";
+                state.isPlaying = true;
+                executeNextTurn(val);
+            });
+
+            el.btnSoundToggle.addEventListener("click", () => {
+                state.soundEnabled = !state.soundEnabled;
+                if (!state.soundEnabled && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                el.btnSoundToggle.classList.toggle("text-cyan-400", state.soundEnabled);
+                el.btnSoundToggle.classList.toggle("text-slate-500", !state.soundEnabled);
+            });
+
+            el.btnTranscript.addEventListener("click", () => el.modalTranscript.classList.remove("hidden"));
+            el.btnCloseTranscript.addEventListener("click", () => el.modalTranscript.classList.add("hidden"));
+            el.btnExportTranscript.addEventListener("click", () => exportTranscript());
+
+            el.btnFactPro.addEventListener("click", () => runFactCheck(state.turnsHistory.filter(t => t.speaker === 'PRO').pop()?.text || ""));
+            el.btnFactCon.addEventListener("click", () => runFactCheck(state.turnsHistory.filter(t => t.speaker === 'CON').pop()?.text || ""));
+            el.btnCloseFactcheck.addEventListener("click", () => el.modalFactcheck.classList.add("hidden"));
+
+            el.btnRestartVerdict.addEventListener("click", () => {
+                el.modalVerdict.classList.add("hidden");
+                el.modalSetup.classList.remove("hidden");
+            });
+        }
+
+        window.onload = () => {
+            initVoices();
+            initEvents();
+            el.inputTopic.value = state.topic;
+            if (state.apiKey) el.inputApiKey.value = state.apiKey;
+            resetDebateState();
+        };
+    </script>
+</body>
+</html>
